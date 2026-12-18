@@ -11,6 +11,8 @@ pub const DISCORD: &str = "https://discord.gg/vs3eh5YhX";
 pub const WEBSITE: &str = "https://github.com/steve12345585/snipepdf";
 pub const APP_PAGE: &str = "https://github.com/steve12345585/snipepdf";
 pub const GITHUB: &str = "https://github.com/steve12345585/snipepdf";
+/// SnipePDF's board on the Snipe support forums.
+pub const FORUM: &str = "https://snipesearch.proboards.com/board/20/snipepdf";
 
 /// A link and the registry command that opens it.
 #[derive(Clone, Copy, Debug)]
@@ -25,6 +27,7 @@ pub struct Link {
 /// In the order they are shown. Discord comes first: it is where people get help fastest.
 pub const LINKS: &[Link] = &[
     Link { command: "help.discord", label: "Join the Snipe Discord", url: DISCORD, icon: "messages-square" },
+    Link { command: "help.support", label: "Support Forums", url: FORUM, icon: "messages-square" },
     Link { command: "help.app_page", label: "SnipePDF web page", url: APP_PAGE, icon: "globe" },
     Link { command: "help.github", label: "SnipePDF on GitHub", url: GITHUB, icon: "code-xml" },
     Link { command: "help.website", label: "Snipe website", url: WEBSITE, icon: "open" },
