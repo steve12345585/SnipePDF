@@ -4,12 +4,12 @@ use std::ops::Range;
 
 use craft::behavior::kurbo::Point;
 use craft::pages::ui::PageBody;
-use craft::text::ui::editor::{CaretLine, EditKind, EditorEnd, HostLine, HostRun, TextEditor, TextEditorHost};
+use craft::text::ui::editor::{CaretAffinity, CaretLine, EditKind, EditorEnd, HostLine, HostRun, TextEditor, TextEditorHost, TextReplacement, TextSelection};
 use craft::ui::contract::{Bind, Props as _, Show as _};
 use craft::ui::runtime::focus::FocusRequest;
 use egui::{Color32, FontId, Pos2, Rect, Stroke, vec2};
-use pdfcraft_engine::{BorderShape, Edit};
-use pdfcraft_render::DocInfo;
+use snipepdf_engine::{BorderShape, Edit};
+use snipepdf_render::DocInfo;
 
 use super::{TypedLook, typed_with};
 
@@ -115,12 +115,13 @@ impl TextEditorHost for TypeBoxHost<'_> {
         self.text
     }
 
-    fn replace(&mut self, range: Range<usize>, text: &str, _kind: EditKind) -> Option<usize> {
+    fn replace(&mut self, range: Range<usize>, text: &str, _kind: EditKind) -> Option<TextReplacement> {
         let count = self.text.chars().count();
         let (start, end) = (range.start.min(count), range.end.clamp(range.start.min(count), count));
         let (a, b) = (self.byte_of(start), self.byte_of(end));
         self.text.replace_range(a..b, text);
-        Some(text.chars().count())
+        let at = start + text.chars().count();
+        Some(TextReplacement::new(start..at, TextSelection::caret_at(at)))
     }
 
     fn hit(&mut self, at: Point) -> (usize, usize) {
@@ -130,8 +131,8 @@ impl TextEditorHost for TypeBoxHost<'_> {
         (self.nearest(line, at.x as f32 - self.origin.x), line)
     }
 
-    fn caret(&mut self, offset: usize, line: Option<usize>) -> Option<CaretLine> {
-        let line = line.unwrap_or_else(|| self.line_of(offset));
+    fn caret(&mut self, offset: usize, _affinity: CaretAffinity) -> Option<CaretLine> {
+        let line = self.line_of(offset);
         let x = self.x_of(offset, line);
         let top = self.point(x, line);
         Some(CaretLine::new(top, Point::new(top.x, top.y + f64::from(self.line_height()))))
@@ -182,17 +183,17 @@ impl TextEditorHost for TypeBoxHost<'_> {
         self.line_ranges().get(line).cloned().unwrap_or(0..0)
     }
 
-    fn line_step(&mut self, offset: usize, lines: i32) -> usize {
+    fn line_step(&mut self, offset: usize, _affinity: CaretAffinity, lines: i32) -> (usize, CaretAffinity) {
         let from = self.line_of(offset);
         let last = self.line_ranges().len().saturating_sub(1) as i64;
         let to = (from as i64 + i64::from(lines)).clamp(0, last) as usize;
         let x = self.x_of(offset, from);
-        self.nearest(to, x)
+        (self.nearest(to, x), CaretAffinity::Downstream)
     }
 
-    fn line_edge(&mut self, offset: usize, end: bool) -> usize {
+    fn line_edge(&mut self, offset: usize, _affinity: CaretAffinity, end: bool) -> (usize, CaretAffinity) {
         let range = self.line_range(self.line_of(offset));
-        if end { range.end } else { range.start }
+        (if end { range.end } else { range.start }, CaretAffinity::Downstream)
     }
 }
 
@@ -239,7 +240,7 @@ pub(crate) fn show(ui: &mut egui::Ui, body: &PageBody<'_>, session: &mut PageSes
             // text, the border around that.
             BorderShape::Circle => {
                 let (bw, size) = (tb.border.width, tb.size);
-                let longest = pdfcraft_engine::annot_text::text_width(host.text.trim(), size);
+                let longest = snipepdf_engine::annot_text::text_width(host.text.trim(), size);
                 let (tw, th) = (longest + 8.0 + 2.0 * bw, size * 1.2 + 6.0 + 2.0 * bw);
                 let o = BorderShape::Circle.around([0.0, 0.0, tw, th], bw, Some([longest, size * 1.2]));
                 let centre = corner + vec2((tw / 2.0 - bw) as f32, (th / 2.0 - bw) as f32) * zoom;

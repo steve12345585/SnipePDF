@@ -13,9 +13,9 @@ use craft::ui::list::{List, ListRow};
 use craft::ui::notices::Notice;
 use craft::ui::text::TextField;
 use egui::Ui;
-use pdfcraft_cos::ObjRef;
-use pdfcraft_engine::a11y::{TagContentItem, TagInfo, TagPlacement, TagProperty};
-use pdfcraft_engine::{DocId, Edit};
+use snipepdf_cos::ObjRef;
+use snipepdf_engine::a11y::{TagContentItem, TagInfo, TagPlacement, TagProperty};
+use snipepdf_engine::{DocId, Edit};
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct State {
@@ -75,7 +75,7 @@ impl Draft {
 
 impl State {
     /// The selected tag's marked content, read again only after an edit or a new selection.
-    pub(crate) fn content(&mut self, doc: &pdfcraft_engine::Document) -> Arc<Vec<TagContentItem>> {
+    pub(crate) fn content(&mut self, doc: &snipepdf_engine::Document) -> Arc<Vec<TagContentItem>> {
         let Some(object) = self.selected else { return Arc::default() };
         let generation = doc.edit_generation();
         if let Some((id, g, o, content)) = &self.content_cache
@@ -90,7 +90,7 @@ impl State {
         content
     }
     /// The document's tags, walked again only after an edit.
-    pub(crate) fn tags(&mut self, doc: &pdfcraft_engine::Document) -> Arc<Vec<TagInfo>> {
+    pub(crate) fn tags(&mut self, doc: &snipepdf_engine::Document) -> Arc<Vec<TagInfo>> {
         let generation = doc.edit_generation();
         if let Some((id, g, tags)) = &self.cache
             && *id == doc.id
@@ -252,7 +252,7 @@ pub(crate) fn panel(
                     state.collapsed.insert(change.key);
                 }
             }
-            CollectionEvent::Selection(SelectionChange::Set(keys)) => {
+            CollectionEvent::Selection { change: SelectionChange::Set(keys), .. } => {
                 if let Some(tag) = keys.last().and_then(|key| tags.iter().find(|tag| tag.object == *key)) {
                     state.selected = Some(tag.object);
                     state.draft = Draft::from_tag(tag);
@@ -307,7 +307,7 @@ pub(crate) fn panel(
         .selection(Bind::bound(&mut chosen))
         .show_items(ui, &Positions(content.len()), &mut |key, _| ListRow::new(content.get(*key).map(content_label).unwrap_or_default()));
     for event in &marked.events {
-        if let CollectionEvent::Selection(SelectionChange::Set(keys)) = event
+        if let CollectionEvent::Selection { change: SelectionChange::Set(keys), .. } = event
             && let Some(item) = keys.last().and_then(|key| content.get(*key))
         {
             page = item.page.or(page);

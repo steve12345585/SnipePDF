@@ -14,10 +14,10 @@ use craft::ui::tabs::{Tab, TabKind, TabStrip};
 use craft::ui::text::SelectableText;
 
 use super::panel::{CertTab, CertViewer, hex, key_usage};
-use super::{Certificate, PdfCraftApp, sign};
+use super::{Certificate, SnipePDFApp, sign};
 
 /// Opens the viewer on `chain` (the signer first), with the signer selected.
-pub(crate) fn open(app: &mut PdfCraftApp, chain: Vec<Certificate>) {
+pub(crate) fn open(app: &mut SnipePDFApp, chain: Vec<Certificate>) {
     app.cert_viewer = Some(CertViewer { chain, selected: 0, tab: CertTab::Summary });
 }
 
@@ -126,7 +126,7 @@ fn body(ui: &mut egui::Ui, v: &mut CertViewer, trusted: &[Certificate], trust: &
                 if *key > 0 { row.group(true) } else { row }
             });
         for event in &out.events {
-            if let CollectionEvent::Selection(SelectionChange::Set(keys)) = event
+            if let CollectionEvent::Selection { change: SelectionChange::Set(keys), .. } = event
                 && let Some(key) = keys.last()
             {
                 v.selected = *key;
@@ -139,7 +139,7 @@ fn body(ui: &mut egui::Ui, v: &mut CertViewer, trusted: &[Certificate], trust: &
                 .shown(v.tab)
                 .show_items(ui, &Tabs, &mut |tab, _| Tab::new(tab_label(*tab)));
             for event in out.response.events {
-                if let CollectionEvent::Selection(SelectionChange::Set(keys)) = event
+                if let CollectionEvent::Selection { change: SelectionChange::Set(keys), .. } = event
                     && let Some(tab) = keys.into_iter().last()
                 {
                     v.tab = tab;
@@ -176,7 +176,7 @@ fn body(ui: &mut egui::Ui, v: &mut CertViewer, trusted: &[Certificate], trust: &
 
 /// Shows the Certificate Viewer while the app holds one. Export… keeps it open; OK, Escape and the close action
 /// drop it.
-pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut SnipePDFApp, ui: &mut egui::Ui) {
     let trusted = app.session.trusted_certificates().to_vec();
     let Some(v) = app.cert_viewer.as_mut() else { return };
     v.selected = v.selected.min(v.chain.len().saturating_sub(1));

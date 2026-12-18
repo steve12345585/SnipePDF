@@ -1,14 +1,14 @@
 //! Find and replace from the find bar (Edit text mode): the engine plans the change
-//! ([`pdfcraft_engine::Document::plan_replace`]) and it is applied as one edit, so Replace all
+//! ([`snipepdf_engine::Document::plan_replace`]) and it is applied as one edit, so Replace all
 //! is one undo step; what was left alone is said, never skipped silently.
 
 use std::collections::BTreeMap;
 
-use pdfcraft_engine::find_replace::{Replace, Replacement, Which};
+use snipepdf_engine::find_replace::{Replace, Replacement, Which};
 
-use crate::PdfCraftApp;
+use crate::SnipePDFApp;
 
-impl PdfCraftApp {
+impl SnipePDFApp {
     /// Replace the find bar's highlighted match (`all` false) or every match in the document, in
     /// view `i`, with its Replace field's text.
     pub(crate) fn replace_found(&mut self, ctx: &egui::Context, i: usize, all: bool) {

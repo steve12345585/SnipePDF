@@ -1,19 +1,19 @@
 use craft::quit::{CloseAnswer, CloseGuard, CloseScope, GuardStep};
-use craft::ui::dialog::UnsavedChangesDialog;
+use craft::ui::dialog::{HostedUnsavedChangesDialog, UnsavedChangesDialog};
 use craft::ui::runtime::windows::{WindowAction, WindowHost};
 use craft::ui::shell::embed::CloseDecision;
-use pdfcraft_engine::DocId;
+use snipepdf_engine::DocId;
 
-use super::PdfCraftApp;
+use super::SnipePDFApp;
 use super::SaveTarget;
 
-/// Closes the root window once the app allows it; the close reaches [`PdfCraftApp::close_requested`].
+/// Closes the root window once the app allows it; the close reaches [`SnipePDFApp::close_requested`].
 fn close_root_window(ctx: &egui::Context) {
     let _ = WindowHost::of(ctx).act(egui::ViewportId::ROOT, WindowAction::Close);
     ctx.request_repaint();
 }
 
-impl PdfCraftApp {
+impl SnipePDFApp {
     /// Close a tab, asking first if it has unsaved changes. A document under OCR review stays
     /// open until the review is accepted or rejected.
     pub fn request_close_tab(&mut self, ctx: &egui::Context, index: usize) {
@@ -198,7 +198,7 @@ impl PdfCraftApp {
     /// Takes the answer of the unsaved-changes dialog and runs what follows. Called once per
     /// frame with the dialogs' other results.
     pub(crate) fn close_guard_pass(&mut self, ctx: &egui::Context) {
-        let Some(result) = self.dialogs.take::<UnsavedChangesDialog>() else { return };
+        let Some(result) = self.dialogs.take::<HostedUnsavedChangesDialog>() else { return };
         let (answer, all) = result.ok().map_or((CloseAnswer::Cancel, false), |a| (a.answer, a.apply_to_all));
         self.answer_close(ctx, answer, all);
         ctx.request_repaint();
@@ -263,23 +263,9 @@ impl PdfCraftApp {
         let name = self.session.get(doc).map(|d| d.name.clone()).unwrap_or_default();
         let shown = crate::dialogs::shorten_middle(&name, 80);
         // Production asks about each document in turn, with no Apply to All box (`remaining(1)` leaves it out).
-        // The question as production words it, on every platform: the name in the title, the consequence as a note.
+        // The question's wording is fixed by the framework, the same on every platform.
         let dialog = UnsavedChangesDialog::new(scope, shown.clone()).remaining(1);
-        let dialog = if scope == CloseScope::Revert {
-            dialog
-        } else {
-            let template = match scope {
-                CloseScope::Quit => tl!("Save changes to “{name}” before quitting?"),
-                _ => tl!("Save changes to “{name}” before closing?"),
-            };
-            dialog
-                .document_wording(true)
-                .title(crate::i18n::fmt(template, &[("name", &shown)]))
-                .message(tl!("Your changes will be lost if you don't save them."))
-                .icon(craft::behavior::IconId::new("save"))
-                .dont_save_label(tl!("Don't save"))
-        };
-        self.close_guard_dialog = Some(self.dialogs.open(dialog));
+        self.close_guard_dialog = Some(self.dialogs.open(HostedUnsavedChangesDialog::new(dialog)));
     }
 
     /// Saves `doc`, then lets the guard go on. The save may finish on a later frame (the user
@@ -380,19 +366,19 @@ mod tests {
     use std::sync::Arc;
 
     use craft::host::{AppInfo, Host, ManualJobs, ScriptedFiles};
-    use craft::ui::dialog::UnsavedChangesDialog;
+    use craft::ui::dialog::HostedUnsavedChangesDialog;
     use craft::ui::shell::embed::CloseDecision;
 
-    use crate::PdfCraftApp;
+    use crate::SnipePDFApp;
 
-    fn app() -> PdfCraftApp {
-        let info = AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
+    fn app() -> SnipePDFApp {
+        let info = AppInfo { id: "snipepdf", name: "SnipePDF", version: env!("CARGO_PKG_VERSION") };
         let host = Host::builder(info).jobs(Arc::new(ManualJobs::new())).files(Arc::new(ScriptedFiles::new())).build();
         let wake = craft::host::Wake::none();
         let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::SystemClipboard::new());
         let (intake, _) = craft::platform::open::FileIntake::new(wake.clone());
         let watch = craft::platform::watch::FileWatch::new(wake.clone());
-        PdfCraftApp::with_host(Arc::new(host), crate::AppServices::new(wake, clipboard, None, None, intake, watch))
+        SnipePDFApp::with_host(Arc::new(host), crate::AppServices::new(wake, clipboard, None, None, intake, watch))
     }
 
     /// The window's close is held, and the quit question asked, while a document has unsaved
@@ -403,10 +389,10 @@ mod tests {
         let bytes = app.session.create_blank(200.0, 300.0, 1).unwrap();
         app.open_bytes(&egui::Context::default(), "a.pdf", None, bytes.to_vec()).unwrap();
         assert_eq!(app.close_requested(&egui::Context::default()), CloseDecision::Close, "nothing to lose");
-        assert!(!app.dialogs.is_open::<UnsavedChangesDialog>());
-        assert!(app.apply_edit(&egui::Context::default(), pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+        assert!(!app.dialogs.is_open::<HostedUnsavedChangesDialog>());
+        assert!(app.apply_edit(&egui::Context::default(), snipepdf_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
         assert_eq!(app.close_requested(&egui::Context::default()), CloseDecision::Hold, "unsaved changes hold the close");
-        assert!(app.dialogs.is_open::<UnsavedChangesDialog>(), "and the question is asked");
+        assert!(app.dialogs.is_open::<HostedUnsavedChangesDialog>(), "and the question is asked");
         assert_eq!(app.views.len(), 1);
     }
 }

@@ -9,7 +9,7 @@
 //! one, a ciphertext cut short by a damaged `/Length`, and keys of a length `create` never builds.
 //!
 //! - plaintext survives encryption at every length, for each algorithm and each crypt filter;
-//! - truncated or mutated ciphertext produces bytes rather than a panic (app-agents.md rule 13: PdfCraft
+//! - truncated or mutated ciphertext produces bytes rather than a panic (app-agents.md rule 13: SnipePDF
 //!   opens files from strangers, and encrypted streams in the wild do get truncated);
 //! - object keys are scoped to their object, and AES-256's documented exception still holds;
 //! - a file opens for exactly the passwords whose effective bytes match, stated as a rule over
@@ -17,7 +17,7 @@
 //! - the AES-CBC and RC4 primitives invert each other for any key length, since `/Length` and
 //!   crypt filters from a damaged file reach them with shapes `create` would never build.
 
-use pdfcraft_crypt::{
+use snipepdf_crypt::{
     Algorithm, Auth, CryptError, Method, NewEncryption, PADDING, SecurityHandler, StreamKind, aes_cbc_decrypt, aes_cbc_encrypt, create,
     create_legacy, effective_password, pdfdoc_byte, rc4,
 };
@@ -112,7 +112,7 @@ proptest! {
         // AES-128 and RC4-128, 32 for AES-256. `key_len` is the only place that decides this and
         // nothing in either suite reads it back, so `if d.r == 2 { 5 }` becoming `{ 4 }` today
         // produces a file key of the wrong size that every test still calls fine.
-        let want_len = match alg { Algorithm::Rc4_40 => 5, Algorithm::Aes128 | Algorithm::Rc4_128 => 16, Algorithm::Aes256 => 32 };
+        let want_len = match alg { Algorithm::Rc4_40 => 5, Algorithm::Aes128 | Algorithm::Rc4_128 | Algorithm::Rc4_128CryptFilter => 16, Algorithm::Aes256 => 32 };
         prop_assert_eq!(h.file_key().len(), want_len, "{:?} must use a {} byte file key", alg, want_len);
 
         let h = make(alg, "user", "owner");

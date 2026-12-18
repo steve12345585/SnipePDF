@@ -1,0 +1,38 @@
+[package]
+name = "snipepdf-cli"
+description = "SnipePDF command-line tool: inspect, render and robustness-check PDFs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "snipepdf-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+snipepdf-render = { workspace = true }
+serde_json = { workspace = true }
+snipepdf-engine = { workspace = true }
+snipepdf-audit = { workspace = true }
+snipepdf-cos = { workspace = true }
+snipepdf-preflight = { workspace = true }
+snipepdf-automation = { workspace = true }
+snipepdf-platform = { workspace = true }
+base64 = "0.23"
+craft = { workspace = true, features = ["automation", "atomic", "control-agents", "settings"] }
+
+[dev-dependencies]
+# Decodes `render` output in tests/it/owner_password.rs.
+craft-image-codecs = { workspace = true }
+
+[build-dependencies]
+# VERSIONINFO for snipepdf-cli.exe; build.rs only uses it when targeting Windows.
+winresource = "0.1"
+
+[features]
+default = ["mcp"]
+# The opt-in MCP server (`snipepdf-cli mcp`). Build with --no-default-features to leave it out.
+mcp = ["snipepdf-automation/mcp"]

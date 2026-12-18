@@ -27,8 +27,8 @@
 use std::collections::HashSet;
 use std::ops::Range;
 
-use pdfcraft_content::{Matrix, Op, Pieces, ops};
-use pdfcraft_cos::{DecodeBudget, Dict, Document, ObjRef, Object};
+use snipepdf_content::{Matrix, Op, Pieces, ops};
+use snipepdf_cos::{DecodeBudget, Dict, Document, ObjRef, Object};
 
 use crate::AuditError;
 

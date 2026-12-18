@@ -12,12 +12,12 @@ use std::sync::Arc;
 use craft::behavior::CanvasView;
 use craft::behavior::kurbo::Point;
 use craft::pages::ui::view::PageBody;
-use craft::text::ui::editor::{CaretLine, EditKind, EditorEnd, EditorMode, HostLine, HostRun, TextEditor, TextEditorHost};
+use craft::text::ui::editor::{CaretAffinity, CaretLine, EditKind, EditorEnd, EditorMode, HostLine, HostRun, TextEditor, TextEditorHost, TextReplacement, TextSelection};
 use craft::ui::contract::{Bind, Props as _, Show as _};
 use egui::text::{CCursor, CharIndex, LayoutJob};
 use egui::{Align, Color32, CornerRadius, FontId, Pos2, Rect, pos2, vec2};
-use pdfcraft_engine::{Document, FormField, FormFieldKind, FormWidget, field_flags, form_appearance};
-use pdfcraft_render::DocInfo;
+use snipepdf_engine::{Document, FormField, FormFieldKind, FormWidget, field_flags, form_appearance};
+use snipepdf_render::DocInfo;
 
 use super::{FIELD_FILL, FOCUS_BLUE, Focus, TextFrame, commit, editable_combo, field_screen_font, focused_field, list_pick_edit, widget_rect};
 use crate::canvas::{PageGeometry, PageSession};
@@ -221,7 +221,7 @@ impl TextEditorHost for FieldHost<'_> {
         self.text
     }
 
-    fn replace(&mut self, range: Range<usize>, text: &str, _kind: EditKind) -> Option<usize> {
+    fn replace(&mut self, range: Range<usize>, text: &str, _kind: EditKind) -> Option<TextReplacement> {
         let len = self.text.chars().count();
         if range.start > range.end || range.end > len {
             return None;
@@ -245,16 +245,22 @@ impl TextEditorHost for FieldHost<'_> {
         let kept = after.chars().count().saturating_sub(len - range.len()).min(text.chars().count());
         *self.text = after;
         self.laid = None;
-        Some(kept)
+        let at = range.start + kept;
+        Some(TextReplacement::new(range.start..at, TextSelection::caret_at(at)))
     }
 
     fn hit(&mut self, at: Point) -> (usize, usize) {
         self.with(|laid, view| laid.hit_box(laid.frame.in_box(view.to_screen(at))))
     }
 
-    fn caret(&mut self, offset: usize, line: Option<usize>) -> Option<CaretLine> {
+    fn caret(&mut self, offset: usize, affinity: CaretAffinity) -> Option<CaretLine> {
         self.with(|laid, view| {
-            let [top, bottom] = laid.caret_box(offset, line.unwrap_or_else(|| laid.row_of(offset)));
+            let mut row = laid.row_of(offset);
+            // `row_of` takes the row that starts at a boundary; an upstream caret is the row that ends there.
+            if affinity == CaretAffinity::Upstream && row > 0 && laid.rows[row].chars.start == offset && laid.rows[row - 1].chars.end == offset {
+                row -= 1;
+            }
+            let [top, bottom] = laid.caret_box(offset, row);
             Some(CaretLine::new(Self::doc(laid, view, top), Self::doc(laid, view, bottom)))
         })
     }
@@ -296,17 +302,23 @@ impl TextEditorHost for FieldHost<'_> {
         self.with(|laid, _| laid.rows.get(line.min(laid.last_row())).map_or(0..0, |row| row.chars.clone()))
     }
 
-    fn line_step(&mut self, offset: usize, lines: i32) -> usize {
+    fn line_step(&mut self, offset: usize, _affinity: CaretAffinity, lines: i32) -> (usize, CaretAffinity) {
         self.with(|laid, _| {
             let row = laid.row_of(offset);
             let target = (row as i64 + i64::from(lines)).clamp(0, laid.last_row() as i64) as usize;
-            let Some(line) = laid.rows.get(target) else { return offset };
-            laid.hit_box(pos2(laid.x_of(offset, row), laid.origin.y + line.top + laid.row_height / 2.0)).0
+            let Some(line) = laid.rows.get(target) else { return (offset, CaretAffinity::Downstream) };
+            (laid.hit_box(pos2(laid.x_of(offset, row), laid.origin.y + line.top + laid.row_height / 2.0)).0, CaretAffinity::Downstream)
         })
     }
 
-    fn line_edge(&mut self, offset: usize, end: bool) -> usize {
-        self.with(|laid, _| laid.rows.get(laid.row_of(offset)).map_or(offset, |row| if end { row.chars.end } else { row.chars.start }))
+    fn line_edge(&mut self, offset: usize, _affinity: CaretAffinity, end: bool) -> (usize, CaretAffinity) {
+        self.with(|laid, _| {
+            let row = laid.row_of(offset);
+            let Some(r) = laid.rows.get(row) else { return (offset, CaretAffinity::Downstream) };
+            let at = if end { r.chars.end } else { r.chars.start };
+            let wrap = end && laid.rows.get(row + 1).is_some_and(|next| next.chars.start == r.chars.end);
+            (at, if wrap { CaretAffinity::Upstream } else { CaretAffinity::Downstream })
+        })
     }
 }
 
@@ -420,7 +432,7 @@ pub(crate) fn show(
     let picked = if combo { super::choice_list(ui, f, rect, zoom, &mut focus.list_open) } else { None };
     let list_closed = combo && !types && was_open && !focus.list_open;
     let date = match &f.actions.format {
-        pdfcraft_engine::form_scripts::Format::Date(fmt) if types => super::calendar(ui, rect, &focus.text, fmt, today, &mut focus.calendar_open),
+        snipepdf_engine::form_scripts::Format::Date(fmt) if types => super::calendar(ui, rect, &focus.text, fmt, today, &mut focus.calendar_open),
         _ => None,
     };
     if let Some(i) = picked {

@@ -14,13 +14,13 @@ use craft::ui::list::{List, ListRow, ThumbAspect};
 use craft::ui::patterns::panels::Inspector;
 use craft::ui::primitives::textures::TextureState;
 use craft::ui::runtime::focus::FocusRequest;
-use craft::ui::text::{RunWord, TextField, WordRun, WordState};
+use craft::ui::text::{RunWord, TextField, WordRange, WordRun, WordState};
 use egui::Rect;
-use pdfcraft_engine::ocr::{OcrPage, is_suspect};
+use snipepdf_engine::ocr::{OcrPage, is_suspect};
 
 use super::screen::Intents;
 use super::{source, suggestions};
-use crate::PdfCraftApp;
+use crate::SnipePDFApp;
 
 /// The page list's rows: one per read page, keyed by the page's number so a row keeps its key
 /// while the list changes under it.
@@ -48,7 +48,7 @@ impl ItemSource<usize> for PageRows<'_> {}
 
 /// The page list: one row per read page, with its live word count and a flag for the words that
 /// still ask for review. Choosing a row shows the page.
-pub(super) fn pages(app: &PdfCraftApp, ui: &mut egui::Ui, n: &mut Intents) {
+pub(super) fn pages(app: &SnipePDFApp, ui: &mut egui::Ui, n: &mut Intents) {
     let v = &app.ocr_verify;
     let rows = PageRows(&v.pages);
     // The pane's panel scrolls its body, so the list takes its natural height and the panel carries the scroll.
@@ -74,7 +74,7 @@ pub(super) fn pages(app: &PdfCraftApp, ui: &mut egui::Ui, n: &mut Intents) {
             if suspects > 0 { row.detail(crate::i18n::fmt(tl!("{n} word(s) to review"), &[("n", &suspects.to_string())])) } else { row }
         });
     for event in out.events {
-        if let CollectionEvent::Selection(change) = event {
+        if let CollectionEvent::Selection { change, .. } = event {
             match change {
                 SelectionChange::Set(keys) => n.select_page = keys.last().copied().or(n.select_page),
                 SelectionChange::Toggle(key) => n.select_page = Some(key),
@@ -87,7 +87,7 @@ pub(super) fn pages(app: &PdfCraftApp, ui: &mut egui::Ui, n: &mut Intents) {
 /// The RECOGNIZED pane: the page's words as the engine read them — a preview, not authoritative
 /// (the source pane's boxes and the inspector are where corrections happen). Removed words show
 /// struck out, corrected ones underlined; picking a word selects it in the inspector.
-pub(super) fn text(app: &PdfCraftApp, ui: &mut egui::Ui, n: &mut Intents) {
+pub(super) fn text(app: &SnipePDFApp, ui: &mut egui::Ui, n: &mut Intents) {
     let v = &app.ocr_verify;
     let Some(pg) = v.page(v.current) else { return };
     if let Some(why) = &pg.skipped {
@@ -98,15 +98,15 @@ pub(super) fn text(app: &PdfCraftApp, ui: &mut egui::Ui, n: &mut Intents) {
         Text::new(tl!("OCR complete — no text recognized on this page.")).shade(Shade::Muted).role(TypeRole::Caption).show(ui);
         return;
     }
-    let words: Vec<RunWord<(usize, usize)>> = pg
+    let words: Vec<RunWord<usize>> = pg
         .words
         .iter()
         .enumerate()
         .map(|(wi, w)| {
-            let key = (pg.page, wi);
-            let state = if v.is_removed(key) {
+            let key = wi;
+            let state = if v.is_removed((pg.page, wi)) {
                 WordState::Struck
-            } else if v.is_corrected(key) {
+            } else if v.is_corrected((pg.page, wi)) {
                 WordState::Underlined
             } else {
                 WordState::Normal
@@ -116,8 +116,10 @@ pub(super) fn text(app: &PdfCraftApp, ui: &mut egui::Ui, n: &mut Intents) {
         .collect();
     // A long page scrolls inside the pane, as production capped it, so the inspector under it stays in view.
     Stack::new().scroll(craft::ui::contract::Scroll::vertical()).room_height(TEXT_ROOM).show(ui, |ui, _| {
-        if let Some(key) = WordRun::new(tl!("Recognized text"), &words, Bind::given(v.selected)).show(ui).picked {
-            n.select_word = Some(key);
+        let selected = v.selected.filter(|&(page, _)| page == pg.page).map(|(_, wi)| wi);
+        let range = selected.map(|key| WordRange::new(key, key));
+        if let Some(wi) = WordRun::new(tl!("Recognized text"), &words, Bind::given(range)).current(selected).show(ui).picked {
+            n.select_word = Some((pg.page, wi));
         }
     });
 }
@@ -129,7 +131,7 @@ const TEXT_ROOM: f32 = 180.0;
 /// engine, review state), the correction field (Enter commits; clearing removes the word; the
 /// original box never moves), Remove/Restore, + Dictionary, the per-word Verified toggle, and
 /// suggestions within edit distance 2.
-pub(super) fn inspector(app: &mut PdfCraftApp, ui: &mut egui::Ui, n: &mut Intents) {
+pub(super) fn inspector(app: &mut SnipePDFApp, ui: &mut egui::Ui, n: &mut Intents) {
     let key = app.ocr_verify.selected.filter(|key| app.ocr_verify.word(*key).is_some());
     let gone = app.ocr_verify.selected.is_some() && key.is_none();
     let empty = if gone { tl!("The selected word is gone; choose another") } else { tl!("Select a word on the page to inspect it") };
@@ -239,7 +241,7 @@ impl Crop {
 
 /// The crop of `key`'s word in the page picture (user → view through the page's rotation, plus
 /// a margin), or `None` when the word or its page is not there or the crop is empty.
-fn zoom_crop(app: &PdfCraftApp, ctx: &egui::Context, key: (usize, usize)) -> Option<Crop> {
+fn zoom_crop(app: &SnipePDFApp, ctx: &egui::Context, key: (usize, usize)) -> Option<Crop> {
     let w = app.ocr_verify.word(key)?;
     let doc = app.ocr_verify.doc?;
     let info = app.session.get(doc)?.info.pages.get(key.0)?.clone();

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=SnipePDF
+GenericName=PDF Editor
+Comment=Read, organize, combine, split and secure PDFs
+Exec=snipepdf %U
+TryExec=snipepdf
+Icon=com.snipebrowser.snipepdf
+Terminal=false
+StartupNotify=true
+StartupWMClass=com.snipebrowser.snipepdf
+Categories=Office;Viewer;
+Keywords=pdf;viewer;editor;annotate;sign;forms;merge;split;
+MimeType=application/pdf;

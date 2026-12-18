@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use craft::host::{FileError, Files, PickId, PickRequest, Picked, WriteIntent};
+use craft::host::{FileError, Files, PendingPick, PickId, PickRequest, Picked, WriteIntent};
 
 use crate::agent_scope::{self, FileUse};
 
@@ -41,8 +41,8 @@ impl Files for ConfinedFiles {
         self.inner.forget(id)
     }
 
-    fn pick_pending(&self) -> bool {
-        self.inner.pick_pending()
+    fn pending_pick(&self) -> Option<PendingPick> {
+        self.inner.pending_pick()
     }
 
     fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
@@ -97,7 +97,7 @@ mod tests {
     use craft::host::NoPickFiles;
 
     fn temp(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("pdfcraft-confined-files-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipepdf-confined-files-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

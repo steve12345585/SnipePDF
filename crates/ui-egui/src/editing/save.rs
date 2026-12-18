@@ -10,9 +10,9 @@ use craft::host::{FileFilter, WriteIntent};
 use craft::host::{PickId, PickRequest, Picked};
 #[cfg(not(target_arch = "wasm32"))]
 use craft::ui::dialog::{DialogId, PromptChoice, StandardPrompt};
-use pdfcraft_engine::DocId;
+use snipepdf_engine::DocId;
 
-use super::PdfCraftApp;
+use super::SnipePDFApp;
 #[cfg(not(target_arch = "wasm32"))]
 use super::SaveTarget;
 
@@ -39,7 +39,7 @@ struct BrowserSave {
 }
 
 /// What runs once a save has ended one way or the other, given the context of the pass it ends on.
-type SaveThen = Box<dyn FnOnce(&mut PdfCraftApp, &egui::Context)>;
+type SaveThen = Box<dyn FnOnce(&mut SnipePDFApp, &egui::Context)>;
 
 /// A save held back by [`Dialog::LockSignatures`](crate::Dialog::LockSignatures) (#2149).
 pub struct PendingLock {
@@ -68,7 +68,7 @@ pub struct PendingSave {
     // The web asks nothing between the name and the write: its bytes go with the picker.
     #[cfg(not(target_arch = "wasm32"))]
     redactions: (bool, bool),
-    /// The changed-on-disk question on screen, answered in [`PdfCraftApp::save_flow_pass`].
+    /// The changed-on-disk question on screen, answered in [`SnipePDFApp::save_flow_pass`].
     #[cfg(not(target_arch = "wasm32"))]
     prompt: Option<DialogId>,
     /// The browser's save picker, on the web.
@@ -85,7 +85,7 @@ impl PendingSave {
     }
 }
 
-impl PdfCraftApp {
+impl SnipePDFApp {
     /// Save the active document. Returns `true` if it was written.
     pub fn save_active(&mut self, ctx: &egui::Context, target: SaveTarget) -> bool {
         match self.active {
@@ -149,7 +149,7 @@ impl PdfCraftApp {
         // After Apply redactions, Save asks where and proposes the name with `_Redacted`.
         let redacted = self.views.get(index).is_some_and(|v| v.redactions_applied > 0);
         let not_delivered = self.views.get(index).is_some_and(|v| v.redactions_applied > v.redactions_downloaded);
-        let name = if redacted { pdfcraft_engine::redacted_file_name(&name) } else { name };
+        let name = if redacted { snipepdf_engine::redacted_file_name(&name) } else { name };
         // Undo past a saved Apply redactions brings back content that the file on disk has
         // redacted: ask where instead of writing it over that file.
         let unredacted = self.views.get(index).is_some_and(restores_saved_redactions);
@@ -193,6 +193,7 @@ impl PdfCraftApp {
             filters: vec![FileFilter::new("PDF", &["pdf"])],
             purpose: "document".into(),
             saved: Some(saved),
+            directory: None,
         };
         let step = self.save_flow.start(self.host.files(), &self.watch, document, target);
         if step == SaveStep::Busy {
@@ -348,7 +349,7 @@ impl PdfCraftApp {
     #[cfg(not(target_arch = "wasm32"))]
     fn run_save_step(&mut self, ctx: &egui::Context, step: SaveStep<DocId>) -> bool {
         match step {
-            SaveStep::Write { key, path, target } => self.write_step(ctx, key, &path, target),
+            SaveStep::Write { key, path, target, .. } => self.write_step(ctx, key, &path, target),
             SaveStep::AskChangedOnDisk { key, .. } => {
                 // The file on disk is another version than the document came from (#2166).
                 let name = self.session.get(key).map(|d| d.name.clone()).unwrap_or_default();
@@ -467,7 +468,7 @@ impl PdfCraftApp {
     /// having told the user why, when that fails.
     fn flatten_fill_sign_in(&mut self, ctx: &egui::Context, id: DocId) -> bool {
         let before = self.session.get(id).map(|d| d.edit_generation());
-        if let Err(e) = self.session.apply(id, pdfcraft_engine::Edit::FlattenFillSign) {
+        if let Err(e) = self.session.apply(id, snipepdf_engine::Edit::FlattenFillSign) {
             self.notify_error(e);
             return false;
         }
@@ -547,7 +548,7 @@ impl PdfCraftApp {
             self.notify_tr("The document was closed before it could be saved.");
             return None;
         };
-        self.run_document_actions(ctx, id, pdfcraft_engine::js::DocumentScriptEvent::WillSave);
+        self.run_document_actions(ctx, id, snipepdf_engine::js::DocumentScriptEvent::WillSave);
         let bytes = if full { self.session.save_full_bytes(id) } else { self.session.save_bytes(id) };
         match bytes.and_then(|b| self.session.check_save(id, &b).map(|()| b)) {
             Ok(b) => Some((name, b)),
@@ -594,7 +595,7 @@ fn restores_saved_redactions(view: &crate::DocView) -> bool {
     view.redactions_undone_after_save > 0 || view.saved_redactions_cut_off || view.redactions_applied < view.redactions_downloaded
 }
 
-/// `name` without the `_Redacted` that [`pdfcraft_engine::redacted_file_name`] adds before the
+/// `name` without the `_Redacted` that [`snipepdf_engine::redacted_file_name`] adds before the
 /// extension ("contract_Redacted.pdf" gives "contract.pdf"). Any other name is returned as it is.
 pub(crate) fn unredacted_file_name(name: &str) -> String {
     let cut = name.len().saturating_sub(4);
