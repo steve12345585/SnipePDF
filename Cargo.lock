@@ -275,7 +275,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
  "wl-clipboard-rs",
  "x11rb",
 ]
@@ -2342,7 +2342,7 @@ source = "git+https://github.com/steve12345585/snipe-libs?rev=58ec84fbcff4e92afb
 dependencies = [
  "fax",
  "hayro-ccitt",
- "hayro-jbig2 0.3.0 (git+https://github.com/steve12345585/snipe-libs?rev=58ec84fbcff4e92afb72cd27483ea1526528db48)",
+ "hayro-jbig2",
  "thiserror 2.0.21",
 ]
 
@@ -3583,7 +3583,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4395,6 +4395,7 @@ name = "hayro-jbig2"
 version = "0.3.0"
 source = "git+https://github.com/steve12345585/snipe-libs?rev=58ec84fbcff4e92afb72cd27483ea1526528db48#58ec84fbcff4e92afb72cd27483ea1526528db48"
 dependencies = [
+ "fearless_simd",
  "hayro-ccitt",
 ]
 
@@ -4419,7 +4420,7 @@ source = "git+https://github.com/steve12345585/snipe-libs?rev=58ec84fbcff4e92afb
 dependencies = [
  "flate2",
  "hayro-ccitt",
- "hayro-jbig2 0.3.0 (git+https://github.com/steve12345585/snipe-libs?rev=58ec84fbcff4e92afb72cd27483ea1526528db48)",
+ "hayro-jbig2",
  "hayro-jpeg2000",
  "memchr",
  "rustc-hash 2.1.4",
@@ -5378,7 +5379,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lopdf"
-version = "0.23.4"
+version = "0.45.0"
 dependencies = [
  "aes",
  "bitflags 2.13.2",
@@ -7016,7 +7017,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -7611,7 +7612,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -7691,7 +7692,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -8359,7 +8360,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft",
  "craft-nightly",
@@ -8387,7 +8388,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-a11y"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "snipepdf-content",
  "snipepdf-cos",
@@ -8398,7 +8399,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-annot"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "hayro-syntax",
  "proptest",
@@ -8411,7 +8412,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-audit"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "snipepdf-content",
  "snipepdf-cos",
@@ -8422,7 +8423,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-automation"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "base64 0.23.1",
  "craft",
@@ -8451,7 +8452,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-cli"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "base64 0.23.1",
  "craft",
@@ -8469,11 +8470,11 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-compare"
-version = "0.23.4"
+version = "0.23.5"
 
 [[package]]
 name = "snipepdf-content"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft-pdf",
  "hayro-syntax",
@@ -8481,7 +8482,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-cos"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft-pdf",
  "hayro-syntax",
@@ -8495,7 +8496,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-create"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft-image-codecs",
  "craft-jpeg",
@@ -8515,7 +8516,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-crypt"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft-pdf",
  "proptest",
@@ -8523,7 +8524,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-edit"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "hayro-syntax",
  "icu_segmenter",
@@ -8542,7 +8543,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-engine"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "chrono",
  "craft-cms",
@@ -8589,7 +8590,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-export"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft-docx",
  "craft-html",
@@ -8606,7 +8607,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-filters"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft-pdf",
  "proptest",
@@ -8615,7 +8616,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-fonts"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft-fonts-build",
  "craft-pdf",
@@ -8627,7 +8628,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-forms"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "hayro-syntax",
  "proptest",
@@ -8640,11 +8641,11 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-geom"
-version = "0.23.4"
+version = "0.23.5"
 
 [[package]]
 name = "snipepdf-js"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "boa_engine",
  "chrono",
@@ -8652,7 +8653,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-measure"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "serde",
  "snipepdf-annot",
@@ -8665,14 +8666,14 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-model"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "snipepdf-cos",
 ]
 
 [[package]]
 name = "snipepdf-ocr"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft-image-codecs",
  "ocrs",
@@ -8687,7 +8688,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-ocr-worker"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "js-sys",
  "snipepdf-ocr",
@@ -8697,7 +8698,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-optimize"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft-image-codecs",
  "craft-jpeg",
@@ -8715,11 +8716,11 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-oracle"
-version = "0.23.4"
+version = "0.23.5"
 
 [[package]]
 name = "snipepdf-organize"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "hayro-syntax",
  "snipepdf-content",
@@ -8731,7 +8732,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-platform"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "async-channel",
  "futures-lite",
@@ -8742,7 +8743,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-prc-render"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft-prc",
  "flate2",
@@ -8751,7 +8752,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-preflight"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft-cms",
  "craft-xml",
@@ -8763,7 +8764,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-print"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft-cms",
  "craft-print",
@@ -8779,7 +8780,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-redact"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "aho-corasick",
  "craft-xml",
@@ -8803,7 +8804,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-render"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "bytemuck",
  "craft-pdf",
@@ -8828,7 +8829,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-sign"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "aes",
  "aws-lc-rs",
@@ -8868,11 +8869,11 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-testkit"
-version = "0.23.4"
+version = "0.23.5"
 
 [[package]]
 name = "snipepdf-ui-egui"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "arboard",
  "base64 0.23.1",
@@ -8932,7 +8933,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-web"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "craft",
  "craft-web-api",
@@ -8948,7 +8949,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-xfa"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "base64 0.23.1",
  "craft-image-codecs",
@@ -8963,7 +8964,7 @@ dependencies = [
 
 [[package]]
 name = "snipepdf-xfdf"
-version = "0.23.4"
+version = "0.23.5"
 dependencies = [
  "base64 0.23.1",
  "craft-csv",
@@ -8979,9 +8980,9 @@ dependencies = [
 
 [[package]]
 name = "socket2"
-version = "0.6.6"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72eb374a00caee87801f0a1743c2bd95da0118975f115310ed9a40e5c269f589"
+checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
@@ -9258,7 +9259,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -9889,7 +9890,7 @@ dependencies = [
 
 [[package]]
 name = "vello_common"
-version = "0.23.4"
+version = "0.0.8"
 dependencies = [
  "bytemuck",
  "fearless_simd",
@@ -9936,7 +9937,7 @@ dependencies = [
 
 [[package]]
 name = "vello_cpu"
-version = "0.23.4"
+version = "0.0.8"
 dependencies = [
  "bytemuck",
  "glifo 0.1.1",
@@ -10491,7 +10492,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -11102,7 +11103,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.23.4"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -11484,5 +11485,3 @@ source = "git+https://github.com/steve12345585/snipe-egui?rev=c4550042e06a4bb43b
 name = "krilla"
 version = "0.8.2"
 source = "git+https://github.com/steve12345585/snipe-libs?rev=58ec84fbcff4e92afb72cd27483ea1526528db48#58ec84fbcff4e92afb72cd27483ea1526528db48"
-
-

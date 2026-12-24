@@ -15,6 +15,15 @@
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.snipebrowser.snipepdf.png")),
     accent: Some([0xb7, 0x02, 0x28]),
+    id: "snipepdf",
+    name: "SnipePDF",
+    tagline: "Reading, organizing and protecting PDFs",
+    repo: "steve12345585/SnipePDF",
+    former_ids: &["pdfcraft"],
+    former_names: &["PdfCraft"],
+    developer: "Snipe Group Limited",
+    bundle_id_override: Some("com.snipebrowser.snipepdf"),
+
     ..craft::update::suite::PDFCRAFT
 };
 
